@@ -9,6 +9,17 @@ queries into MCP-compatible AI clients such as ChatGPT and Codex.
 > or sponsored by China Railway or 12306. It requires no 12306 login, does not accept user
 > cookies, and cannot purchase, waitlist, snipe, or pay for tickets.
 
+## Current release status (2026-12-08)
+
+- **Hosted EdgeOne service**: `0.1.1` is live at `https://mcp.takeruf.com/china-rail/mcp`, with a connection password and authentication required.
+- **GitHub / local plugin**: [v0.1.1 is published](https://github.com/TakeruF/china-rail-mcp/releases/tag/v0.1.1). The marketplace tracks `main`; the plugin runs on the user's computer.
+- **Legacy Vercel service**: `china-rail-mcp.vercel.app` is intentionally paused and is not the current hosted endpoint. Vercel self-hosting code remains available.
+- **npm / MCP Registry**: the npm package is unpublished (registry lookup returned 404 on 2026-12-08). Registry metadata is preparatory; `npx china-rail-mcp` is not an available installation method yet.
+
+`0.1.1` adds N/V/X prefix classification and filters, originating-date compatibility for Z/T/K/Y labels,
+and dependency security updates. N/V were verified against live data; second-batch operational
+checks remain pending until the official train-number transition.
+
 ## Install from the plugin marketplace in ChatGPT desktop
 
 In the ChatGPT desktop app on macOS, add this repository as a plugin marketplace, then install
@@ -193,7 +204,7 @@ Local stdio works only on the computer running the server. Phone access requires
 reachable HTTPS deployment connected to an AI client that supports remote MCP. If you already have
 a connection password for the hosted endpoint above, use that URL. To operate your own instance,
 you need an EdgeOne account and a client that supports custom remote MCP; plan or usage charges
-may apply. Vercel remains an alternative in the self-hosting guide.
+may apply. Vercel remains a self-hosting option; the maintainer’s legacy Vercel service stays paused.
 
 Give the entire prompt below to a coding AI that can use both the terminal and a browser:
 
@@ -262,8 +273,9 @@ npm run verify
 npm start
 ```
 
-`npm run verify` is an offline-upstream quality gate: it checks the environment, lint, types,
-fixture tests, build, formatting, production dependencies, and a real stdio MCP initialization.
+`npm run verify` checks the environment, lint, types, fixture tests, builds, formatting, and a
+real stdio MCP initialization. Its `npm audit` step contacts the npm registry and includes both
+production and development dependencies, so the command is not fully offline. It does not contact 12306.
 `npm start` speaks JSON-RPC over standard input/output and normally waits silently for an MCP
 client. To include a point-in-time check against the current public 12306 service, run:
 
@@ -276,9 +288,11 @@ offline.
 
 ## Current live-data status
 
-As most recently re-verified on 2026-09-03, the official 12306 station, timetable, remaining-ticket,
-fare, train-number, and stop-sequence routes work without login. Timetable queries
-require short-lived anonymous cookies issued by the official query page. The server
+On 2026-12-08, the production EdgeOne `0.1.1` service passed MCP initialization, N/V/X input-schema
+checks, and live filters returning four N and nine V services from Beijing West (BXP) to Shijiazhuang
+(SJP) for 2026-12-09, with reference fares and availability. The changed local code also returned
+V9's 27-stop timetable that day. These are point-in-time observations, not an uptime guarantee.
+Timetable queries require short-lived anonymous cookies issued by the official query page. The server
 keeps those cookies only in process memory, never accepts user/account cookies, and
 never persists or returns cookie values.
 
@@ -295,7 +309,7 @@ observations and failure modes. All dates and timetable times are China Standard
 Time (`Asia/Shanghai`). Public endpoints are undocumented; verify important travel
 information with official channels.
 
-The canonical EdgeOne endpoint was also checked on 2026-10-26: OAuth, MCP initialization,
+An earlier check on 2026-10-26 covered the canonical EdgeOne endpoint: OAuth, MCP initialization,
 and a city-scoped Shanghai → Hangzhou East search returned live journeys with fares and seat
 availability. This is a point-in-time check, not an uptime guarantee.
 
@@ -347,13 +361,14 @@ docker build -t china-rail-mcp:local .
 
 For a client that requires a public HTTPS URL, use the hosted endpoint with an issued password,
 or deploy your own EdgeOne project following [the hub guide](makers/README.md) and protect it
-with a unique `MCP_HTTP_BEARER_TOKEN`. Vercel is also supported. Endpoint checks and ChatGPT
+with a unique `MCP_HTTP_BEARER_TOKEN`. Vercel self-hosting is also supported; the maintainer’s
+legacy service stays paused. Endpoint checks and ChatGPT
 Developer Mode instructions are in the
 [self-hosting guide](docs/SELF_HOSTING.en.md).
 
 Development commands: `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, and
-`npm run build`. `npm run test:integration` is opt-in and is never run by CI because it calls a
-changing external service.
+`npm run build`. `npm run test:integration` calls a changing external service. It is excluded
+from routine PR/push CI and can run through a manual `workflow_dispatch`.
 
 After the npm package is published, clients can start it without a checkout:
 
@@ -485,16 +500,29 @@ change or reject requests. Displayed fares are reference values; verify importan
 payment information with official channels. The 12306 site publishes its own service terms and
 states that similar third-party sites/apps are not authorized.
 
-No secrets, telemetry, user cookies, or personal-data collection are required or implemented.
-See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+Local stdio requires no secrets and implements no telemetry, user-cookie handling, or personal-data
+collection. Private HTTP hosting requires the operator's connection password for authentication
+and OAuth signing. See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
 ## Release and registry preparation
+
+The current release is [v0.1.1](https://github.com/TakeruF/china-rail-mcp/releases/tag/v0.1.1).
+It passed Linux (Node 20/22), macOS, and Windows CI; online `npm audit` reported zero findings
+on 2026-12-08. This is separate from npm publication or listing in OpenAI's public plugin directory.
+
+### How users receive updates
+
+- Clients connected to hosted EdgeOne use the deployed server logic. New inputs also require
+  refreshed tool definitions; reconnect if the client retains an older schema.
+- Git-marketplace plugins run an installed bundle. Use the client's marketplace update/reload
+  flow to obtain new files; pushing `main` does not guarantee immediate automatic updates for every user.
+- Manual checkouts, Docker installations, and self-hosted servers must be updated and rebuilt or redeployed by their operators.
 
 The plugin runs a standalone bundle included in the repository. After changing the MCP server,
 run `npm run build:codex-plugin` and commit the regenerated `plugins/codex/server.mjs`.
 
 The package metadata, repository URL, and npm `files` allowlist are ready for a future npm
-release; this project has not been published. Before publishing, verify the intended commit is
+release; the npm package has not been published. Before publishing, verify the intended commit is
 present on the public remote, run `npm pack --dry-run`, and publish only with explicit approval.
 
 The MCP Registry identity is `io.github.takeruf/china-rail-mcp`, and `server.json` contains
