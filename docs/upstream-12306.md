@@ -125,7 +125,15 @@ After the change, the local provider queried the same route/date and correctly c
 four N and nine V services. Local MCP search accepted a lowercase N filter and comparison
 accepted a lowercase V filter, returning the matching services and new labels. Both checks
 reused a single live ticket response; V9's published 27-stop timetable was also confirmed.
-This verifies the changed local code against live data, not an updated public deployment.
+Those local checks preceded deployment. Later on 2026-12-08, production EdgeOne deployment
+`dpry1g3h6rvi` at `https://mcp.takeruf.com/china-rail/mcp` advertised server version `0.1.1`
+and N/V/X filters in both search and comparison schemas. Authenticated production search
+returned four N services and comparison returned nine V services for the same route/date,
+including fares and availability. Health, OAuth discovery, and the unauthenticated 401 response
+were also confirmed. This establishes live production behavior for those checks, not a claim
+that the future second-batch train numbers have already been operationally tested.
+The legacy Vercel project is intentionally paused; its public health URL returned
+`503 DEPLOYMENT_PAUSED` after the release work. It is not an active hosted alternative.
 
 ## Train-number search and stops
 

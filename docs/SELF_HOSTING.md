@@ -5,7 +5,7 @@
 本指南介绍四种可重复部署方式：
 
 1. 本地 stdio：供同一台电脑上的 MCP 客户端使用；
-2. Docker stdio：在固定的 Node.js 20 容器中运行；
+2. Docker stdio：使用 Node.js 20 容器运行；
 3. EdgeOne Makers：托管目录和带命名空间的 HTTPS MCP 服务；
 4. 私有 Vercel 部署：另一种 HTTPS 托管选择。
 
@@ -31,7 +31,8 @@ npm run verify
 ```
 
 `npm run verify` 会检查运行环境、源代码、类型、基于固定样本数据的测试、构建、格式、
-生产依赖安全审计，并执行一次真实的 JSON-RPC stdio 初始化。它不会访问 12306。
+生产和开发依赖的在线安全审计，并执行一次真实的 JSON-RPC stdio 初始化。
+`npm audit` 需要访问 npm 注册表；这不是完全离线检查，但不会访问 12306。
 
 如需检查当前实时公共接口，请单独执行：
 
@@ -105,6 +106,10 @@ OAuth 发现信息及认证保护，不查询实时12306数据。通过 OAuth �
 
 ## 方式四：私有 Vercel 部署
 
+截至 2026-12-08，维护者原有的 `china-rail-mcp.vercel.app` 已有意暂停。
+当前托管入口为上面的 EdgeOne 地址。以下步骤仅用于部署自己的 Vercel 实例；
+常规发布不应自动恢复已暂停的旧项目。
+
 仓库已包含 `vercel.json`，以及 HTTP MCP 和 OAuth 端点所需的 catch-all API 入口。
 每位部署者必须生成自己的唯一密钥。不要使用示例值，也不要把密钥写入 issue、提交、
 命令记录或截图。
@@ -165,7 +170,8 @@ OAuth 发现信息及认证保护，不查询实时12306数据。通过 OAuth �
   `npm ci`。
 - `npm run verify` 成功但实时查询失败：运行 `npm run test:integration`，区分
   本地构建问题与 12306 当前网络或接口状态。
-- HTTP MCP 返回 `503`：部署环境中没有设置 `MCP_HTTP_BEARER_TOKEN`。
+- HTTP MCP 返回 `503`：先检查响应来源。本应用未设置 `MCP_HTTP_BEARER_TOKEN` 时会返回
+  `503`；Vercel 的 `DEPLOYMENT_PAUSED` 则表示平台项目已暂停，不应把它误诊为缺少密钥或自动恢复项目。
 - HTTP MCP 返回 `401`：服务已运行，但当前请求尚未完成认证；请完成 OAuth 连接或
   使用正确的 Bearer Token。
 

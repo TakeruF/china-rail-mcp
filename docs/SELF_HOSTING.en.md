@@ -5,7 +5,7 @@
 This guide covers four reproducible setups:
 
 1. local stdio, for MCP clients running on the same computer;
-2. Docker stdio, using a fixed Node.js 20 container;
+2. Docker stdio, using a Node.js 20 container;
 3. an EdgeOne Makers deployment with the directory and namespaced HTTPS MCP endpoint;
 4. a private Vercel deployment as an alternative HTTPS host.
 
@@ -31,7 +31,8 @@ npm run verify
 ```
 
 `npm run verify` checks the environment, source, types, fixture tests, build, formatting,
-production dependency audit, and a real JSON-RPC stdio initialization. It does not contact 12306. Run the opt-in live verification separately:
+an online audit of production and development dependencies, and a real JSON-RPC stdio initialization.
+`npm audit` needs access to the npm registry; the command is not fully offline, but does not contact 12306. Run the opt-in live verification separately:
 
 ```sh
 npm run test:integration
@@ -60,7 +61,7 @@ No `.env` file is required in local stdio mode.
 
 ## Docker setup
 
-Build the pinned Node 20 runtime image:
+Build the Node 20 runtime image:
 
 ```sh
 docker build -t china-rail-mcp:local .
@@ -103,6 +104,10 @@ The bundled directory's connection URL and canonical links target `mcp.takeruf.c
 them in `makers/templates/directory.html` and `makers/public/index.html` for a separate public hub.
 
 ## Private Vercel deployment
+
+As of 2026-12-08, the maintainer's legacy `china-rail-mcp.vercel.app` project is intentionally
+paused. Use EdgeOne above for the current hosted service. The following steps are for a separate,
+operator-owned Vercel instance; routine releases must not automatically resume the paused project.
 
 The repository includes `vercel.json` and the catch-all API entry required for the HTTP MCP and
 OAuth endpoints. Each operator must use a unique secret; never reuse the example value or share
@@ -158,6 +163,10 @@ Verify these as three separate states:
 The first two do not prove the third. Remote-MCP availability on mobile may vary with the client
 version, account plan, staged rollout, or workspace policy. Do not work around a client limitation
 by making the MCP endpoint public or removing authentication.
+
+If an HTTP endpoint returns `503`, inspect who generated the response. This application returns
+`503` when `MCP_HTTP_BEARER_TOKEN` is missing; Vercel's `DEPLOYMENT_PAUSED` instead means the
+platform project is paused. Do not treat it as a missing secret or automatically resume the project.
 
 ## Reproducibility boundary
 

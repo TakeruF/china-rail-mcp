@@ -18,6 +18,23 @@ availability zone with Cloud Functions in Hong Kong (`ap-hongkong`). The runtime
 120 seconds. Existing root-level endpoints remain available for compatibility, with distinct
 OAuth resource URLs. A token issued for `/china-rail/mcp` is not accepted by `/mcp`.
 
+## Current release and deployment scope
+
+On 2026-12-08, version `0.1.1` from commit `0d3c544` was published as deployment
+`dpry1g3h6rvi`. The canonical domain returned MCP server version `0.1.1`, advertised N/V/X
+filters, and returned four N and nine V journeys for BXP → SJP on 2026-12-09 with fares and
+availability. Health/OAuth discovery and unauthenticated protection checks passed; all four
+locale entry pages returned HTTP 200.
+
+EdgeOne is the maintained hosted endpoint. The legacy Vercel project `china-rail-mcp` is
+intentionally paused. A `0.1.1` Vercel build completed before it was paused again; its public
+health URL returned `503 DEPLOYMENT_PAUSED` afterward. Keep that project paused unless the
+owner explicitly requests resuming it. A generic release request is not a Vercel-resume request.
+
+Publish the Git-marketplace plugin by committing its regenerated bundle and incremented
+`plugins/codex/plugin.json` version to `main`. This does not publish an npm package or guarantee
+that every installed client immediately refreshes its local bundle or tool definitions.
+
 ## Languages
 
 The directory uses the same language paths as takeruf.com: `/ja`, `/zh`, `/ko`, and `/en`.
