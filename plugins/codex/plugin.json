@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "china-rail",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only China Railway 12306 timetables, fares, stops, and seat availability.",
   "author": {
     "name": "TakeruF",

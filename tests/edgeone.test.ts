@@ -68,7 +68,7 @@ describe('EdgeOne HTTP transport', () => {
       jsonrpc: '2.0',
       id: 1,
       result: {
-        serverInfo: { name: 'china-rail-mcp', version: '0.1.0' },
+        serverInfo: { name: 'china-rail-mcp', version: '0.1.1' },
         capabilities: { tools: { listChanged: true } },
       },
     });

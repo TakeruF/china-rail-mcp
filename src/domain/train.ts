@@ -1,6 +1,20 @@
 import type { SeatOffer } from './seat.js';
 
-export const TRAIN_TYPE_CODES = ['G', 'D', 'C', 'S', 'Z', 'T', 'K', 'L', 'Y', 'OTHER'] as const;
+export const TRAIN_TYPE_CODES = [
+  'X',
+  'G',
+  'T',
+  'K',
+  'D',
+  'C',
+  'S',
+  'Z',
+  'N',
+  'V',
+  'L',
+  'Y',
+  'OTHER',
+] as const;
 export type TrainType = (typeof TRAIN_TYPE_CODES)[number];
 
 export interface TrainJourney {

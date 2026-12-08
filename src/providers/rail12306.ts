@@ -107,7 +107,7 @@ export class Rail12306Provider implements RailProvider {
       throw new RailError('STATION_NOT_FOUND', 'Could not resolve the requested stations.');
 
     const payload = await this.ticketQuery(from.code, to.code, input.date);
-    return parseTrainResults(payload, { fromCode: from.code, toCode: to.code });
+    return parseTrainResults(payload, { fromCode: from.code, toCode: to.code }, input.date);
   }
 
   async getTrainDetails(input: TrainDetailsInput): Promise<TrainDetails> {
@@ -406,6 +406,7 @@ export function parseStationScript(script: string): Station[] {
 export function parseTrainResults(
   payload: unknown,
   exact?: { fromCode: string; toCode: string },
+  travelDate?: string,
 ): TrainJourney[] {
   const root = payload as TicketPayload;
   if (!Array.isArray(root.data?.result))
@@ -452,6 +453,9 @@ export function parseTrainResults(
       ];
     });
     const name = (code: string) => root.data?.map?.[code] ?? code;
+    const originatingDate = /^\d{8}$/.test(fields[13] ?? '')
+      ? `${fields[13]!.slice(0, 4)}-${fields[13]!.slice(4, 6)}-${fields[13]!.slice(6, 8)}`
+      : travelDate;
     return [
       {
         trainNumber: fields[3],
@@ -462,7 +466,7 @@ export function parseTrainResults(
         departureTime: fields[8],
         arrivalTime: fields[9],
         durationMinutes: parseDurationStrict(fields[10]),
-        ...classifyTrainNumber(fields[3]),
+        ...classifyTrainNumber(fields[3], originatingDate),
         seatClasses: offers,
         retrievedAt,
       },

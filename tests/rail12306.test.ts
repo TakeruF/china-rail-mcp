@@ -126,11 +126,13 @@ describe('12306 parsing', () => {
 });
 describe('normalization', () => {
   it('classifies major Chinese train prefixes and preserves unknown prefixes', () => {
-    expect(['G', 'D', 'C', 'S', 'Z', 'T', 'K', 'L', 'Y'].map(classifyTrainNumber)).toEqual(
+    expect(
+      ['G', 'D', 'C', 'S', 'Z', 'T', 'K', 'L', 'Y'].map((code) => classifyTrainNumber(code)),
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ trainType: 'G', trainTypeLabel: '高速动车组列车' }),
         expect.objectContaining({ trainType: 'D', trainTypeLabel: '动车组列车' }),
-        expect.objectContaining({ trainType: 'K', trainTypeLabel: '快速列车' }),
+        expect.objectContaining({ trainType: 'K', trainTypeLabel: '高速旅客列车（K字头）' }),
       ]),
     );
     expect(classifyTrainNumber('1234')).toEqual({
@@ -138,6 +140,70 @@ describe('normalization', () => {
       trainTypeLabel: '其他列车',
       upstreamTrainType: '1',
     });
+  });
+  it.each([
+    ['N145', 'N', '快速旅客列车（N字头）'],
+    ['v9', 'V', '普速旅客列车'],
+    [' X1 ', 'X', '高速旅客列车（X字头）'],
+    ['Z1', 'Z', '快速旅客列车（Z字头）'],
+    ['T1', 'T', '高速旅客列车（T字头）'],
+    ['K1', 'K', '高速旅客列车（K字头）'],
+    ['Y1', 'Y', '普速旅游列车'],
+  ])('classifies reformed passenger service %s', (number, trainType, trainTypeLabel) => {
+    expect(classifyTrainNumber(number, '2026-12-28')).toEqual({ trainType, trainTypeLabel });
+  });
+  it.each([
+    ['T1', '特快列车'],
+    ['K1', '快速列车'],
+    ['Z1', '直达特快列车'],
+    ['Y1', '旅游列车'],
+  ])('keeps the pre-reform meaning of %s', (number, trainTypeLabel) => {
+    expect(classifyTrainNumber(number, '2026-11-24').trainTypeLabel).toBe(trainTypeLabel);
+    expect(classifyTrainNumber(number, '2026-11-25').trainTypeLabel).not.toBe(trainTypeLabel);
+  });
+  it.each(['DH1', 'DJ1', 'ABC123'])(
+    'preserves the whole non-passenger/unknown prefix of %s',
+    (number) => {
+      expect(classifyTrainNumber(number)).toEqual({
+        trainType: 'OTHER',
+        trainTypeLabel: '其他列车',
+        upstreamTrainType: number.replace(/\d+$/, ''),
+      });
+    },
+  );
+  it('classifies by the originating date across midnight, with a query-date fallback', () => {
+    const payload = JSON.parse(dTicketPayload);
+    const fields = payload.data.result[0].split('|');
+    fields[3] = 'T1';
+    fields[13] = '20261124';
+    payload.data.result = [fields.join('|')];
+    expect(parseTrainResults(payload, undefined, '2026-11-25')[0]?.trainTypeLabel).toBe('特快列车');
+    fields[13] = '20261125';
+    payload.data.result = [fields.join('|')];
+    expect(parseTrainResults(payload, undefined, '2026-11-25')[0]?.trainTypeLabel).toBe(
+      '高速旅客列车（T字头）',
+    );
+    fields[13] = '';
+    payload.data.result = [fields.join('|')];
+    expect(parseTrainResults(payload, undefined, '2026-11-24')[0]?.trainTypeLabel).toBe('特快列车');
+  });
+  it('keeps reformed rows, fares and seats intact through parsing and filtering', () => {
+    const payload = JSON.parse(dTicketPayload);
+    payload.data.result = ['N145', 'V9', 'X1', 'DH1'].map((number) => {
+      const fields = JSON.parse(dTicketPayload).data.result[0].split('|');
+      fields[3] = number;
+      fields[13] = '20261209';
+      return fields.join('|');
+    });
+    const journeys = parseTrainResults(payload);
+    expect(journeys.map((journey) => journey.trainType)).toEqual(['N', 'V', 'X', 'OTHER']);
+    expect(
+      filterJourneys(journeys, { trainTypes: ['n', 'v', 'x'] }).map(
+        (journey) => journey.trainNumber,
+      ),
+    ).toEqual(['N145', 'V9', 'X1']);
+    expect(journeys[1]?.seatClasses).toEqual(dTrains[0]?.seatClasses);
+    expect(filterJourneys(journeys, { trainTypes: ['D'] })).toEqual([]);
   });
   it('normalizes seats and availability', () => {
     expect(normalizeSeatClass('二等座')).toBe('second_class');

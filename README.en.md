@@ -430,10 +430,18 @@ is calculated before filters and pagination; `detourHeuristic` reports the crite
 duration-based indication, not proof of a detour. A single journey or uniformly slow results
 provide no faster baseline from which to detect a detour.
 
-Train-type filters are case-insensitive and accept `G`, `D`, `C`, `S`, `Z`, `T`, `K`, `L`, `Y`,
-and `OTHER`. Each journey includes both the normalized `trainType` and a Chinese
+Train-type filters are case-insensitive and accept `X`, `G`, `T`, `K`, `D`, `C`, `S`, `Z`, `N`,
+`V`, `L`, `Y`, and `OTHER`, including the passenger prefixes introduced by the 2026 numbering reform.
+`trainType` follows the actual prefix: old T/K numbers are not converted to N/V and speed groups are not merged.
+Chinese `trainTypeLabel` values for Z/T/K/Y distinguish services originating before and on/after
+2026-11-25, using the upstream originating date or the query date if absent. N/V identify rapid/conventional
+passenger services; X/T/K use high-speed passenger labels. D retains the broad `动车组列车` label
+across the second transition; a prefix does not establish the specific rolling stock or actual speed.
+See the [upstream notes](docs/upstream-12306.md#2026-train-numbering-reform) for sources and transition details.
+Each journey includes both the normalized `trainType` and a Chinese
 `trainTypeLabel`; an unrecognized or numeric prefix is classified as `OTHER` while retaining its
-original prefix in `upstreamTrainType`. Seat classes keep `dynamic_sleeper` (`动卧`),
+original prefix in `upstreamTrainType`. Multi-letter prefixes such as DH and DJ are not classified as D.
+Seat classes keep `dynamic_sleeper` (`动卧`),
 `advanced_soft_sleeper` (`高级软卧`), and `soft_sleeper` (`软卧`) distinct.
 
 ## Architecture

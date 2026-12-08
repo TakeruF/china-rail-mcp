@@ -3,7 +3,7 @@
   "name": "io.github.takeruf/china-rail-mcp",
   "title": "China Rail MCP",
   "description": "Unofficial read-only MCP using public China Railway 12306 endpoints for timetables, fares, stops, and seat availability.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://github.com/TakeruF/china-rail-mcp",
   "repository": {
     "url": "https://github.com/TakeruF/china-rail-mcp",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "china-rail-mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
