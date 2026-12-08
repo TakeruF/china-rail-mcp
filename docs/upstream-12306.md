@@ -84,6 +84,49 @@ The normalized model keeps advanced soft sleeper, D-train sleeper, and soft slee
 Known values such as `有`, `无`, and numeric counts are normalized. Unknown values remain
 `unknown` with the exact upstream value; they are never guessed.
 
+## 2026 train-numbering reform
+
+Checked on 2026-12-08 against the [12306 announcement](https://www.12306.cn/mormhweb/zxdt/202611/t20261105_46591.html?tab=t2),
+the [China Railway first-batch notice](https://www1.xinhuanet.com/politics/20261105/bad380f84e854348949b137244b690d8/c.html),
+and the [China Railway rule summary](https://news.cri.cn/20261016/36d328ca-d415-4ad7-9967-503d4fdd9f11.html).
+The user-supplied [Baidu Baike entry](https://baike.baidu.com/item/2026版《列车车次编排规定》/69420248)
+was also cross-checked through its indexed summary; direct page retrieval was unavailable.
+
+- First batch: conventional passenger services originating on/after 2026-11-25 use Z/N/V;
+  former T services move to N and former K/numeric services to V. Y remains for conventional tourism.
+- Second batch: late December 2026, covering high-speed, power-concentrated EMU, intercity,
+  suburban and EMU freight services. The checked notices do not give an exact start date.
+- Passenger prefixes in the new rules: X/G/T/K (high-speed), D (power-concentrated EMU),
+  C (intercity), S (suburban), Z/N/V (conventional), Y (conventional tourism).
+  DH is freight and DJ is a non-passenger inspection/confirmation prefix.
+
+The provider returns the number actually published for the requested date; it does not synthesize
+new numbers from old ones. Filters match literal normalized prefixes and accept N/V/X before
+pagination in both search and comparison tools. Legacy L remains accepted for compatibility.
+No hard-coded number ranges exclude an otherwise valid official passenger result.
+
+Chinese labels for Z/T/K/Y use the first-batch originating-date boundary. T/K's old passenger
+uses end at that boundary; any subsequently published T/K passenger services use their new
+high-speed meaning. This does **not** claim the second batch began on November 25 or infer
+that any particular train operates. Row index 13 (`start_train_date`, YYYYMMDD) takes precedence
+over the query date so trains already en route keep their original meaning. The query date is
+the fallback when that field is absent. Without either date, standalone normalization uses
+the new labels. D retains the accurate broad label `动车组列车` because the second-batch date
+is not yet established; no actual speed or rolling-stock model is inferred.
+
+All alphabetic characters in an unknown prefix are preserved in `upstreamTrainType`, so DH/DJ
+are `OTHER`, not D passenger services. Existing numeric-prefix fallback is unchanged.
+
+Live EdgeOne checks before the fix returned 13 N/V journeys for Beijing West (BXP) to
+Shijiazhuang (SJP) on 2026-12-09, including N145 and V9, all incorrectly labeled `OTHER`.
+V9's fares, availability (queried with station codes), and 27-stop timetable were retrievable.
+The Vercel connector returned an internal error, so no live Vercel compatibility claim is made.
+After the change, the local provider queried the same route/date and correctly classified
+four N and nine V services. Local MCP search accepted a lowercase N filter and comparison
+accepted a lowercase V filter, returning the matching services and new labels. Both checks
+reused a single live ticket response; V9's published 27-stop timetable was also confirmed.
+This verifies the changed local code against live data, not an updated public deployment.
+
 ## Train-number search and stops
 
 - Status: supported without a session

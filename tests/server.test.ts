@@ -7,6 +7,7 @@ import type { Station } from '../src/domain/station.js';
 import type { TrainJourney } from '../src/domain/train.js';
 import type { RailProvider } from '../src/providers/types.js';
 import { createServer } from '../src/server.js';
+import { classifyTrainNumber } from '../src/utils/train.js';
 
 const sourceJourneys: TrainJourney[] = Array.from({ length: 25 }, (_, index) => ({
   trainNumber: `${index % 2 === 0 ? 'G' : 'D'}${index + 1}`,
@@ -420,6 +421,35 @@ describe('MCP tools', () => {
     expect(result.total).toBe(12);
     expect(result.journeys.every((journey) => journey.trainType === 'D')).toBe(true);
   });
+
+  it.each(['search_trains', 'compare_trains'])(
+    'accepts new-prefix filters in %s and filters before pagination',
+    async (name) => {
+      vi.mocked(provider.searchTrains).mockResolvedValue(
+        ['N145', 'V9', 'X1', 'G1'].map((trainNumber) => ({
+          ...sourceJourneys[0]!,
+          trainNumber,
+          ...classifyTrainNumber(trainNumber, '2026-12-09'),
+        })),
+      );
+      const result = parseTextResult(
+        await client.callTool({
+          name,
+          arguments: {
+            from: 'AOH',
+            to: 'HGH',
+            date: '2026-12-09',
+            trainTypes: ['n', 'v', 'x'],
+            limit: 2,
+            offset: 1,
+          },
+        }),
+      ) as { total: number; journeys: TrainJourney[] };
+      expect(result.total).toBe(3);
+      expect(result.journeys.map((journey) => journey.trainNumber)).toEqual(['V9', 'X1']);
+      expect(result.journeys.map((journey) => journey.trainType)).toEqual(['V', 'X']);
+    },
+  );
 
   it('rejects pages larger than 50 items', async () => {
     await expect(

@@ -28734,26 +28734,54 @@ function normalizeAvailability(value) {
   return { status, ...count !== void 0 ? { count } : {}, upstreamValue: value };
 }
 
+// src/domain/train.ts
+var TRAIN_TYPE_CODES = [
+  "X",
+  "G",
+  "T",
+  "K",
+  "D",
+  "C",
+  "S",
+  "Z",
+  "N",
+  "V",
+  "L",
+  "Y",
+  "OTHER"
+];
+
 // src/utils/train.ts
+var CONVENTIONAL_REFORM_DATE = "2026-11-25";
 var labels = {
+  X: "\u9AD8\u901F\u65C5\u5BA2\u5217\u8F66\uFF08X\u5B57\u5934\uFF09",
   G: "\u9AD8\u901F\u52A8\u8F66\u7EC4\u5217\u8F66",
   D: "\u52A8\u8F66\u7EC4\u5217\u8F66",
   C: "\u57CE\u9645\u52A8\u8F66\u7EC4\u5217\u8F66",
   S: "\u5E02\u90CA\u5217\u8F66",
+  Z: "\u5FEB\u901F\u65C5\u5BA2\u5217\u8F66\uFF08Z\u5B57\u5934\uFF09",
+  N: "\u5FEB\u901F\u65C5\u5BA2\u5217\u8F66\uFF08N\u5B57\u5934\uFF09",
+  V: "\u666E\u901F\u65C5\u5BA2\u5217\u8F66",
+  T: "\u9AD8\u901F\u65C5\u5BA2\u5217\u8F66\uFF08T\u5B57\u5934\uFF09",
+  K: "\u9AD8\u901F\u65C5\u5BA2\u5217\u8F66\uFF08K\u5B57\u5934\uFF09",
+  L: "\u4E34\u65F6\u65C5\u5BA2\u5217\u8F66",
+  Y: "\u666E\u901F\u65C5\u6E38\u5217\u8F66",
+  OTHER: "\u5176\u4ED6\u5217\u8F66"
+};
+var knownPrefixes = new Set(TRAIN_TYPE_CODES.filter((code) => code !== "OTHER"));
+var legacyLabels = {
   Z: "\u76F4\u8FBE\u7279\u5FEB\u5217\u8F66",
   T: "\u7279\u5FEB\u5217\u8F66",
   K: "\u5FEB\u901F\u5217\u8F66",
-  L: "\u4E34\u65F6\u65C5\u5BA2\u5217\u8F66",
-  Y: "\u65C5\u6E38\u5217\u8F66",
-  OTHER: "\u5176\u4ED6\u5217\u8F66"
+  Y: "\u65C5\u6E38\u5217\u8F66"
 };
-var knownPrefixes = /* @__PURE__ */ new Set(["G", "D", "C", "S", "Z", "T", "K", "L", "Y"]);
-function classifyTrainNumber(trainNumber) {
-  const prefix = trainNumber.trim().charAt(0).toUpperCase();
+function classifyTrainNumber(trainNumber, originatingDate) {
+  const normalized = trainNumber.trim().toUpperCase();
+  const prefix = /^[A-Z]+/.exec(normalized)?.[0] ?? normalized.charAt(0);
   const trainType = knownPrefixes.has(prefix) ? prefix : "OTHER";
   return {
     trainType,
-    trainTypeLabel: labels[trainType],
+    trainTypeLabel: originatingDate && originatingDate < CONVENTIONAL_REFORM_DATE ? legacyLabels[trainType] ?? labels[trainType] : labels[trainType],
     ...trainType === "OTHER" && prefix ? { upstreamTrainType: prefix } : {}
   };
 }
@@ -28813,7 +28841,7 @@ var Rail12306Provider = class {
     if (!from || !to)
       throw new RailError("STATION_NOT_FOUND", "Could not resolve the requested stations.");
     const payload = await this.ticketQuery(from.code, to.code, input2.date);
-    return parseTrainResults(payload, { fromCode: from.code, toCode: to.code });
+    return parseTrainResults(payload, { fromCode: from.code, toCode: to.code }, input2.date);
   }
   async getTrainDetails(input2) {
     assertTravelDate(input2.date);
@@ -29072,7 +29100,7 @@ function parseStationScript(script) {
     };
   });
 }
-function parseTrainResults(payload, exact) {
+function parseTrainResults(payload, exact, travelDate) {
   const root = payload;
   if (!Array.isArray(root.data?.result))
     throw new RailError(
@@ -29107,6 +29135,7 @@ function parseTrainResults(payload, exact) {
       ];
     });
     const name = (code) => root.data?.map?.[code] ?? code;
+    const originatingDate = /^\d{8}$/.test(fields[13] ?? "") ? `${fields[13].slice(0, 4)}-${fields[13].slice(4, 6)}-${fields[13].slice(6, 8)}` : travelDate;
     return [
       {
         trainNumber: fields[3],
@@ -29117,7 +29146,7 @@ function parseTrainResults(payload, exact) {
         departureTime: fields[8],
         arrivalTime: fields[9],
         durationMinutes: parseDurationStrict(fields[10]),
-        ...classifyTrainNumber(fields[3]),
+        ...classifyTrainNumber(fields[3], originatingDate),
         seatClasses: offers,
         retrievedAt
       }
@@ -37358,9 +37387,6 @@ async function searchJourneys(provider, input2) {
     journeys: filterJourneys(flagged, input2)
   };
 }
-
-// src/domain/train.ts
-var TRAIN_TYPE_CODES = ["G", "D", "C", "S", "Z", "T", "K", "L", "Y", "OTHER"];
 
 // src/server.ts
 var date5 = external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD (Asia/Shanghai).");
