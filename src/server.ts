@@ -63,7 +63,7 @@ const text = (value: unknown) => ({
 
 export function createServer(provider: RailProvider): McpServer {
   const server = new McpServer(
-    { name: 'china-rail-mcp', version: '0.1.0' },
+    { name: 'china-rail-mcp', version: '0.1.1' },
     {
       // McpServer emits notifications/tools/list_changed when registered tools change.
       capabilities: { tools: { listChanged: true } },

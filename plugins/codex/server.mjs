@@ -37438,7 +37438,7 @@ var text = (value) => ({
 });
 function createServer(provider) {
   const server2 = new McpServer(
-    { name: "china-rail-mcp", version: "0.1.0" },
+    { name: "china-rail-mcp", version: "0.1.1" },
     {
       // McpServer emits notifications/tools/list_changed when registered tools change.
       capabilities: { tools: { listChanged: true } },
